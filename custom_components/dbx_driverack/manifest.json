@@ -1,11 +1,13 @@
 {
   "domain": "dbx_driverack",
-  "name": "DBX DriveRack PA2",
-  "codeowners": ["@matteogheza"],
+  "name": "dbx DriveRack PA2",
+  "codeowners": ["@MatteoGheza"],
   "config_flow": true,
   "documentation": "https://github.com/MatteoGheza/homeassistant_dbx_driverack",
-  "iot_class": "local_polling",
+  "integration_type": "device",
+  "iot_class": "local_push",
   "issue_tracker": "https://github.com/MatteoGheza/homeassistant_dbx_driverack/issues",
-  "requirements": ["pydbxdriverack==0.1.0"],
-  "version": "0.1.0"
+  "loggers": ["pydbxdriverack"],
+  "requirements": ["pydbxdriverack==0.2.0"],
+  "version": "0.2.0"
 }

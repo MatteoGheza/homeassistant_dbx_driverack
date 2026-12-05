@@ -1,72 +1,52 @@
-import logging
+"""Mute all / unmute all buttons for the dbx DriveRack PA2."""
+
+from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import CHANNELS, DEFAULT_BANDS, DOMAIN
+from .coordinator import DriveRackConfigEntry, DriveRackCoordinator
+from .entity import DriveRackEntity
 
-_LOGGER = logging.getLogger(__name__)
+PARALLEL_UPDATES = 1
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant,
+    entry: DriveRackConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    data = hass.data[DOMAIN][entry.entry_id]
-    device = data["device"]
-    coordinator = data["coordinator"]
-
+    """Set up the buttons."""
+    coordinator = entry.runtime_data
     async_add_entities(
-        [
-            DriveRackMuteAllButton(coordinator, device, entry),
-            DriveRackUnmuteAllButton(coordinator, device, entry),
-        ]
+        [DriveRackMuteAllButton(coordinator), DriveRackUnmuteAllButton(coordinator)]
     )
 
 
-class DriveRackMuteAllButton(CoordinatorEntity, ButtonEntity):
-    """Button to mute all audio output paths simultaneously."""
+class DriveRackMuteAllButton(DriveRackEntity, ButtonEntity):
+    """Mute every output used by the current preset."""
 
-    def __init__(self, coordinator, device, entry):
-        super().__init__(coordinator)
-        self._device = device
-        self._attr_name = "Mute All"
-        self._attr_unique_id = f"{entry.entry_id}_mute_all"
-        self._attr_icon = "mdi:volume-mute"
+    _attr_translation_key = "mute_all"
 
-    async def async_press(self) -> None:
-        try:
-            if hasattr(self._device, "async_mute_all"):
-                await self._device.async_mute_all()
-            else:
-                for band in DEFAULT_BANDS:
-                    for channel in CHANNELS:
-                        await self._device.async_set_mute(band, channel, True)
-            await self.coordinator.async_request_refresh()
-        except Exception as err:
-            raise HomeAssistantError(
-                f"Failed to execute master mute action: {err}"
-            ) from err
-
-
-class DriveRackUnmuteAllButton(CoordinatorEntity, ButtonEntity):
-    """Button to restore all audio output pathways simultaneously."""
-
-    def __init__(self, coordinator, device, entry):
-        super().__init__(coordinator)
-        self._device = device
-        self._attr_name = "Unmute All"
-        self._attr_unique_id = f"{entry.entry_id}_unmute_all"
-        self._attr_icon = "mdi:volume-high"
+    def __init__(self, coordinator: DriveRackCoordinator) -> None:
+        """Initialize the button."""
+        super().__init__(coordinator, "mute_all")
 
     async def async_press(self) -> None:
-        try:
-            await self._device.async_unmute_all()
-            await self.coordinator.async_request_refresh()
-        except Exception as err:
-            raise HomeAssistantError(
-                f"Failed to execute master unmute action: {err}"
-            ) from err
+        """Mute all outputs."""
+        await self._async_send(self.coordinator.device.async_mute_all())
+
+
+class DriveRackUnmuteAllButton(DriveRackEntity, ButtonEntity):
+    """Unmute every output used by the current preset."""
+
+    _attr_translation_key = "unmute_all"
+
+    def __init__(self, coordinator: DriveRackCoordinator) -> None:
+        """Initialize the button."""
+        super().__init__(coordinator, "unmute_all")
+
+    async def async_press(self) -> None:
+        """Unmute all outputs."""
+        await self._async_send(self.coordinator.device.async_unmute_all())

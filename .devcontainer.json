@@ -1,5 +1,5 @@
 {
-    "name": "MatteoGheza/homeassistant_homeassistant_dbx_driverack",
+    "name": "MatteoGheza/homeassistant_dbx_driverack",
     "image": "mcr.microsoft.com/devcontainers/base:debian",
     "postCreateCommand": "scripts/setup",
     "forwardPorts": [

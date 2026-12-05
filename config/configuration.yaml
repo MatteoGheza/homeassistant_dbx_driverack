@@ -9,4 +9,5 @@ homeassistant:
 logger:
   default: info
   logs:
-    custom_components.homeassistant_dbx_driverack: debug
+    custom_components.dbx_driverack: debug
+    pydbxdriverack: debug

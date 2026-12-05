@@ -1,46 +1,48 @@
-import logging
+"""Feedback (Larsen) event for the dbx DriveRack PA2."""
+
+from __future__ import annotations
 
 from homeassistant.components.event import EventEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import DOMAIN
+from .const import EVENT_FEEDBACK_CLEARED, EVENT_FEEDBACK_DETECTED
+from .coordinator import DriveRackConfigEntry, DriveRackCoordinator
+from .entity import DriveRackEntity
 
-_LOGGER = logging.getLogger(__name__)
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant,
+    entry: DriveRackConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    data = hass.data[DOMAIN][entry.entry_id]
-    event_entity = DriveRackLarsenEvent(entry)
-
-    # Register the receiver inside our global list defined in __init__.py
-    data["larsen_callbacks"].append(event_entity.handle_larsen_event)
-    async_add_entities([event_entity])
+    """Set up the event entity."""
+    async_add_entities([DriveRackFeedbackEvent(entry.runtime_data)])
 
 
-class DriveRackLarsenEvent(EventEntity):
-    """Event entity capturing active Larsen/Feedback filtering data updates."""
+class DriveRackFeedbackEvent(DriveRackEntity, EventEntity):
+    """Fires when AFS places or releases one of its 12 feedback filters."""
 
-    def __init__(self, entry):
-        self._attr_name = "Larsen Feedback Event"
-        self._attr_unique_id = f"{entry.entry_id}_larsen_event"
-        # Match types from on_larsen_detected signature
-        self._attr_event_types = ["larsen_detected", "larsen_cleared"]
+    _attr_translation_key = "feedback"
+    _attr_event_types = [EVENT_FEEDBACK_DETECTED, EVENT_FEEDBACK_CLEARED]
+
+    def __init__(self, coordinator: DriveRackCoordinator) -> None:
+        """Initialize the event entity."""
+        super().__init__(coordinator, "larsen_event")
+
+    async def async_added_to_hass(self) -> None:
+        """Listen for AFS filter changes."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            self.coordinator.async_add_feedback_listener(self._on_feedback)
+        )
 
     @callback
-    def handle_larsen_event(self, band: int, freq: str, active: bool) -> None:
-        """Trigger native HA platform state events with metadata injection."""
-        event_type = "larsen_detected" if active else "larsen_cleared"
-        _LOGGER.debug(
-            "Larsen Event Triggered: %s, Band: %s, Frequency: %s",
-            event_type,
-            band,
-            freq,
-        )
+    def _on_feedback(self, band: int, frequency: str, active: bool) -> None:
         self._trigger_event(
-            event_type, {"band": band, "frequency": freq, "active": active}
+            EVENT_FEEDBACK_DETECTED if active else EVENT_FEEDBACK_CLEARED,
+            {"band": band, "frequency": frequency, "active": active},
         )
         self.async_write_ha_state()

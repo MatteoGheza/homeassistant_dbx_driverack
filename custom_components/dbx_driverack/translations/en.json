@@ -1,0 +1,122 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Connect to a dbx DriveRack PA2 on your network. The PA2 must be switched on during setup.",
+        "data": {
+          "host": "Host",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the PA2. Give it a fixed address (DHCP reservation) so it does not change.",
+          "password": "Password of the administrator user. The factory default is administrator."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Authentication expired",
+        "description": "The PA2 at {host} rejected the stored password.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "Password of the administrator user."
+        }
+      },
+      "reconfigure": {
+        "data": {
+          "host": "Host",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the PA2.",
+          "password": "Password of the administrator user."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid authentication",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "Device is already configured",
+      "reauth_successful": "Re-authentication was successful",
+      "reconfigure_successful": "Re-configuration was successful"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "input_clip": {
+        "name": "Input {channel} clipping"
+      },
+      "limiter": {
+        "name": "{band} limiter",
+        "state_attributes": {
+          "state": {
+            "name": "Limiter state"
+          }
+        }
+      }
+    },
+    "button": {
+      "mute_all": {
+        "name": "Mute all"
+      },
+      "unmute_all": {
+        "name": "Unmute all"
+      }
+    },
+    "event": {
+      "feedback": {
+        "name": "Feedback",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "larsen_detected": "Feedback filter placed",
+              "larsen_cleared": "Feedback filter released"
+            }
+          }
+        }
+      }
+    },
+    "select": {
+      "preset": {
+        "name": "Preset"
+      },
+      "afs_mode": {
+        "name": "AFS mode",
+        "state": {
+          "live": "Live",
+          "fixed": "Fixed"
+        }
+      }
+    },
+    "sensor": {
+      "input_level": {
+        "name": "Input {channel} level"
+      }
+    },
+    "switch": {
+      "afs": {
+        "name": "AFS"
+      },
+      "output_mute": {
+        "name": "{band} {channel} mute"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Cannot connect to the PA2 at {host}. Is it switched on?"
+    },
+    "connection_lost": {
+      "message": "Lost the connection to the PA2 at {host}."
+    },
+    "invalid_auth": {
+      "message": "The PA2 rejected the password."
+    },
+    "command_failed": {
+      "message": "The PA2 did not accept the command: {error}"
+    }
+  }
+}

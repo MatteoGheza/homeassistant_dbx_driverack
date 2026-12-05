@@ -1,0 +1,122 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Collega un dbx DriveRack PA2 della tua rete. Durante la configurazione il PA2 deve essere acceso.",
+        "data": {
+          "host": "Host",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "Indirizzo IP o nome host del PA2. Assegnagli un indirizzo fisso (prenotazione DHCP) così non cambia.",
+          "password": "Password dell'utente administrator. Quella di fabbrica è administrator."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Autenticazione scaduta",
+        "description": "Il PA2 su {host} ha rifiutato la password salvata.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "Password dell'utente administrator."
+        }
+      },
+      "reconfigure": {
+        "data": {
+          "host": "Host",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "Indirizzo IP o nome host del PA2.",
+          "password": "Password dell'utente administrator."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossibile connettersi",
+      "invalid_auth": "Autenticazione non valida",
+      "unknown": "Errore imprevisto"
+    },
+    "abort": {
+      "already_configured": "Il dispositivo è già configurato",
+      "reauth_successful": "Nuova autenticazione completata",
+      "reconfigure_successful": "Riconfigurazione completata"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "input_clip": {
+        "name": "Clip ingresso {channel}"
+      },
+      "limiter": {
+        "name": "Limiter {band}",
+        "state_attributes": {
+          "state": {
+            "name": "Stato limiter"
+          }
+        }
+      }
+    },
+    "button": {
+      "mute_all": {
+        "name": "Muta tutto"
+      },
+      "unmute_all": {
+        "name": "Riattiva tutto"
+      }
+    },
+    "event": {
+      "feedback": {
+        "name": "Larsen",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "larsen_detected": "Filtro anti-Larsen inserito",
+              "larsen_cleared": "Filtro anti-Larsen rilasciato"
+            }
+          }
+        }
+      }
+    },
+    "select": {
+      "preset": {
+        "name": "Preset"
+      },
+      "afs_mode": {
+        "name": "Modalità AFS",
+        "state": {
+          "live": "Live",
+          "fixed": "Fixed"
+        }
+      }
+    },
+    "sensor": {
+      "input_level": {
+        "name": "Livello ingresso {channel}"
+      }
+    },
+    "switch": {
+      "afs": {
+        "name": "AFS"
+      },
+      "output_mute": {
+        "name": "Mute {band} {channel}"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Impossibile connettersi al PA2 su {host}. È acceso?"
+    },
+    "connection_lost": {
+      "message": "Connessione al PA2 su {host} persa."
+    },
+    "invalid_auth": {
+      "message": "Il PA2 ha rifiutato la password."
+    },
+    "command_failed": {
+      "message": "Il PA2 non ha accettato il comando: {error}"
+    }
+  }
+}

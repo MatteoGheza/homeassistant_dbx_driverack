@@ -1,78 +1,80 @@
+"""Clip and limiter binary sensors for the dbx DriveRack PA2."""
+
+from __future__ import annotations
+
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import CHANNELS, DEFAULT_BANDS, DOMAIN
+from .const import BANDS, CHANNELS
+from .coordinator import DriveRackConfigEntry, DriveRackCoordinator
+from .entity import DriveRackEntity
+
+# Read-only, data comes from the coordinator.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant,
+    entry: DriveRackConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    data = hass.data[DOMAIN][entry.entry_id]
-    coordinator = data["coordinator"]
-
-    entities = []
-
-    # Input clipping binary sensors are always available
-    for ch in CHANNELS:
-        entities.append(InputClippingSensor(coordinator, entry, ch))
-
-    # Always generate entities for all 3 standard band limiters at startup
-    for band in DEFAULT_BANDS:
-        entities.append(LimiterTriggeredSensor(coordinator, entry, band))
-
+    """Set up the binary sensors."""
+    coordinator = entry.runtime_data
+    entities: list[BinarySensorEntity] = [
+        DriveRackInputClipSensor(coordinator, channel) for channel in CHANNELS
+    ]
+    entities.extend(DriveRackLimiterSensor(coordinator, band) for band in BANDS)
     async_add_entities(entities)
 
 
-class InputClippingSensor(CoordinatorEntity, BinarySensorEntity):
-    """Detects signal input clipping alerts."""
+class DriveRackInputClipSensor(DriveRackEntity, BinarySensorEntity):
+    """Input clip indicator."""
 
-    def __init__(self, coordinator, entry, channel: str):
-        super().__init__(coordinator)
+    _attr_translation_key = "input_clip"
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    def __init__(self, coordinator: DriveRackCoordinator, channel: str) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, f"clipping_{channel}")
         self._channel = channel
-        self._attr_name = f"Input {channel} Clipping"
-        self._attr_unique_id = f"{entry.entry_id}_clipping_{channel}"
-        self._attr_device_class = BinarySensorDeviceClass.PROBLEM
+        self._attr_translation_placeholders = {"channel": channel}
 
     @property
     def is_on(self) -> bool:
-        return (
-            self.coordinator.data.get("meters", {})
-            .get("input", {})
-            .get(self._channel, {})
-            .get("clip", False)
-        )
+        """Return True while the input is clipping."""
+        meters = self.coordinator.data.meters
+        return bool(meters.get("input", {}).get(self._channel, {}).get("clip", False))
 
 
-class LimiterTriggeredSensor(CoordinatorEntity, BinarySensorEntity):
-    """Monitors if processing loop limiters have been tripped."""
+class DriveRackLimiterSensor(DriveRackEntity, BinarySensorEntity):
+    """Output limiter active (Knee or Over) for one band."""
 
-    def __init__(self, coordinator, entry, band: str):
-        super().__init__(coordinator)
+    _attr_translation_key = "limiter"
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    def __init__(self, coordinator: DriveRackCoordinator, band: str) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, f"limiter_{band}")
         self._band = band
-        self._attr_name = f"{band} Band Limiter Triggered"
-        self._attr_unique_id = f"{entry.entry_id}_limiter_{band}"
-        self._attr_device_class = BinarySensorDeviceClass.PROBLEM
+        self._attr_translation_placeholders = {"band": band}
 
     @property
     def available(self) -> bool:
-        """Return True if this band is actively used in the current preset setup."""
-        if not self.coordinator.last_update_success:
-            return False
-
-        active_bands = self.coordinator.data.get("meters", {}).get("limiter", {}).keys()
-        return self._band in active_bands
+        """Only bands used by the current preset's crossover are available."""
+        return super().available and self._band in self.coordinator.device.active_bands
 
     @property
     def is_on(self) -> bool:
-        return (
-            self.coordinator.data.get("meters", {})
-            .get("limiter", {})
-            .get(self._band, {})
-            .get("triggered", False)
-        )
+        """Return True while the limiter is acting."""
+        limiter = self.coordinator.data.meters.get("limiter", {}).get(self._band, {})
+        return bool(limiter.get("triggered", False))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, str | None]:
+        """Expose the raw limiter state (Under, Knee, Over)."""
+        limiter = self.coordinator.data.meters.get("limiter", {}).get(self._band, {})
+        return {"state": limiter.get("raw_value")}

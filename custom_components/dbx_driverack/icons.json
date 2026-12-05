@@ -1,0 +1,52 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "input_clip": {
+        "default": "mdi:waveform"
+      },
+      "limiter": {
+        "default": "mdi:arrow-collapse-vertical"
+      }
+    },
+    "button": {
+      "mute_all": {
+        "default": "mdi:volume-mute"
+      },
+      "unmute_all": {
+        "default": "mdi:volume-high"
+      }
+    },
+    "event": {
+      "feedback": {
+        "default": "mdi:microphone-message"
+      }
+    },
+    "select": {
+      "preset": {
+        "default": "mdi:playlist-music"
+      },
+      "afs_mode": {
+        "default": "mdi:tune-variant"
+      }
+    },
+    "sensor": {
+      "input_level": {
+        "default": "mdi:volume-source"
+      }
+    },
+    "switch": {
+      "afs": {
+        "default": "mdi:microphone-off",
+        "state": {
+          "on": "mdi:microphone-settings"
+        }
+      },
+      "output_mute": {
+        "default": "mdi:volume-high",
+        "state": {
+          "on": "mdi:volume-off"
+        }
+      }
+    }
+  }
+}

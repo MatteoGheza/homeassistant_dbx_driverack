@@ -1,99 +1,91 @@
-from homeassistant.components.switch import SwitchEntity
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+"""AFS and output mute switches for the dbx DriveRack PA2."""
 
-from .const import CHANNELS, DEFAULT_BANDS, DOMAIN
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.components.switch import SwitchEntity
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from .const import BANDS, CHANNELS
+from .coordinator import DriveRackConfigEntry, DriveRackCoordinator
+from .entity import DriveRackEntity
+
+PARALLEL_UPDATES = 1
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant,
+    entry: DriveRackConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    data = hass.data[DOMAIN][entry.entry_id]
-    device = data["device"]
-    coordinator = data["coordinator"]
-
-    entities = [AFSSwitch(coordinator, device, entry)]
-
-    for band in DEFAULT_BANDS:
-        for channel in CHANNELS:
-            entities.append(BandMuteSwitch(coordinator, device, entry, band, channel))
-
+    """Set up the switches."""
+    coordinator = entry.runtime_data
+    entities: list[SwitchEntity] = [DriveRackAfsSwitch(coordinator)]
+    entities.extend(
+        DriveRackMuteSwitch(coordinator, band, channel)
+        for band in BANDS
+        for channel in CHANNELS
+    )
     async_add_entities(entities)
 
 
-class AFSSwitch(CoordinatorEntity, SwitchEntity):
-    """Representation of the AFS Status switch."""
+class DriveRackAfsSwitch(DriveRackEntity, SwitchEntity):
+    """Advanced Feedback Suppression on/off."""
 
-    def __init__(self, coordinator, device, entry):
-        super().__init__(coordinator)
-        self._device = device
-        self._attr_name = "AFS Status"
-        self._attr_unique_id = f"{entry.entry_id}_afs_status"
+    _attr_translation_key = "afs"
+
+    def __init__(self, coordinator: DriveRackCoordinator) -> None:
+        """Initialize the switch."""
+        super().__init__(coordinator, "afs_status")
 
     @property
-    def is_on(self) -> bool:
-        return self.coordinator.data.get("afs", {}).get("enabled", False)
+    def is_on(self) -> bool | None:
+        """Return True if AFS is enabled."""
+        return self.coordinator.device.afs_enabled
 
-    async def async_turn_on(self, **kwargs) -> None:
-        try:
-            await self._device.async_set_afs_enabled(True)
-            await self.coordinator.async_request_refresh()
-        except Exception as err:
-            raise HomeAssistantError(
-                f"Failed to communicate with DriveRack PA2: {err}"
-            ) from err
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Enable AFS."""
+        await self._async_send(self.coordinator.device.async_set_afs_enabled(True))
 
-    async def async_turn_off(self, **kwargs) -> None:
-        try:
-            await self._device.async_set_afs_enabled(False)
-            await self.coordinator.async_request_refresh()
-        except Exception as err:
-            raise HomeAssistantError(
-                f"Failed to communicate with DriveRack PA2: {err}"
-            ) from err
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Disable AFS."""
+        await self._async_send(self.coordinator.device.async_set_afs_enabled(False))
 
 
-class BandMuteSwitch(CoordinatorEntity, SwitchEntity):
-    """Mute switch entity per band and channel."""
+class DriveRackMuteSwitch(DriveRackEntity, SwitchEntity):
+    """Mute of one output (band and side). On means muted."""
 
-    def __init__(self, coordinator, device, entry, band: str, channel: str):
-        super().__init__(coordinator)
-        self._device = device
+    _attr_translation_key = "output_mute"
+
+    def __init__(
+        self, coordinator: DriveRackCoordinator, band: str, channel: str
+    ) -> None:
+        """Initialize the switch."""
+        super().__init__(coordinator, f"mute_{band}_{channel}")
         self._band = band
         self._channel = channel
-        self._attr_name = f"Band {band} {channel} Mute"
-        self._attr_unique_id = f"{entry.entry_id}_mute_{band}_{channel}"
+        self._attr_translation_placeholders = {"band": band, "channel": channel}
 
     @property
     def available(self) -> bool:
-        if not self.coordinator.last_update_success:
-            return False
-        active_bands = self.coordinator.data.get("meters", {}).get("limiter", {}).keys()
-        return self._band in active_bands
+        """Only outputs used by the current preset's crossover are available."""
+        return super().available and self._band in self.coordinator.device.active_bands
 
     @property
     def is_on(self) -> bool:
-        return (
-            self.coordinator.data.get("mutes", {})
-            .get(self._band, {})
-            .get(self._channel, False)
+        """Return True if the output is muted."""
+        return self.coordinator.device.mutes[self._band][self._channel]
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Mute the output."""
+        await self._async_send(
+            self.coordinator.device.async_set_mute(self._band, self._channel, True)
         )
 
-    async def async_turn_on(self, **kwargs) -> None:
-        try:
-            await self._device.async_set_mute(self._band, self._channel, True)
-            await self.coordinator.async_request_refresh()
-        except Exception as err:
-            raise HomeAssistantError(f"Failed to execute mute command: {err}") from err
-
-    async def async_turn_off(self, **kwargs) -> None:
-        try:
-            await self._device.async_set_mute(self._band, self._channel, False)
-            await self.coordinator.async_request_refresh()
-        except Exception as err:
-            raise HomeAssistantError(
-                f"Failed to execute unmute command: {err}"
-            ) from err
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Unmute the output."""
+        await self._async_send(
+            self.coordinator.device.async_set_mute(self._band, self._channel, False)
+        )

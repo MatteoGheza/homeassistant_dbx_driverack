@@ -1,18 +1,32 @@
-# The contents of this file is based on https://github.com/home-assistant/core/blob/dev/pyproject.toml
+# Based on https://github.com/home-assistant/core/blob/dev/pyproject.toml
 
-target-version = "py314"
+target-version = "py313"
 
 [lint]
-select = [
-    "ALL",
-]
+select = ["ALL"]
 
 ignore = [
     "ANN401", # Dynamically typed expressions (typing.Any) are disallowed
-    "D203", # no-blank-line-before-class (incompatible with formatter)
-    "D212", # multi-line-summary-first-line (incompatible with formatter)
+    "ARG001", # Unused function argument: platform setup receives hass even when unused
+    "ARG002", # Unused method argument: **kwargs on turn_on/turn_off
     "COM812", # incompatible with formatter
+    "D203",   # no-blank-line-before-class (incompatible with formatter)
+    "D212",   # multi-line-summary-first-line (incompatible with formatter)
+    "FBT001", # Boolean positional arg: callback signatures from the library
+    "FBT003", # Boolean positional value in call: library API (band, channel, muted)
     "ISC001", # incompatible with formatter
+    "RUF012", # Mutable class attributes: Home Assistant's _attr_* pattern
+    "TC001",  # Type-checking imports: Home Assistant resolves annotations at runtime
+    "TC002",
+    "TC003",
+]
+
+[lint.per-file-ignores]
+"tests/*" = [
+    "PLR2004", # Magic values are fine in tests
+    "S101",    # assert is how pytest works
+    "S105",    # Test passwords
+    "SLF001",  # Tests poke private members
 ]
 
 [lint.flake8-pytest-style]
