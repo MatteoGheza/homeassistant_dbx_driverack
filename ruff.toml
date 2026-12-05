@@ -10,6 +10,7 @@ ignore = [
     "ARG001", # Unused function argument: platform setup receives hass even when unused
     "ARG002", # Unused method argument: **kwargs on turn_on/turn_off
     "COM812", # incompatible with formatter
+    "CPY001", # No per-file copyright headers (same as Home Assistant core)
     "D203",   # no-blank-line-before-class (incompatible with formatter)
     "D212",   # multi-line-summary-first-line (incompatible with formatter)
     "FBT001", # Boolean positional arg: callback signatures from the library
