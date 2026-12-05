@@ -1,4 +1,4 @@
 # Runtime + development environment for scripts/develop and CI linting
 homeassistant>=2026.3.0
 pydbxdriverack==0.2.0
-ruff>=0.12
+ruff>=0.17.6
