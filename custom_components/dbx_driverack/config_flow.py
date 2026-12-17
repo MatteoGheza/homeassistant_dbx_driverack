@@ -9,11 +9,18 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PASSWORD
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 from pydbxdriverack import PA2AuthError, PA2Connection, PA2ConnectionError, PA2Device
 
 from .const import DEFAULT_PASSWORD, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
+
+PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
 async def _async_validate(host: str, password: str) -> str:
@@ -73,7 +80,9 @@ class DriveRackConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Schema(
                     {
                         vol.Required(CONF_HOST): str,
-                        vol.Required(CONF_PASSWORD, default=DEFAULT_PASSWORD): str,
+                        vol.Required(
+                            CONF_PASSWORD, default=DEFAULT_PASSWORD
+                        ): PASSWORD_SELECTOR,
                     }
                 ),
                 user_input,
@@ -104,7 +113,7 @@ class DriveRackConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): str}),
+            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR}),
             description_placeholders={"host": entry.data[CONF_HOST]},
             errors=errors,
         )
@@ -137,7 +146,7 @@ class DriveRackConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Schema(
                     {
                         vol.Required(CONF_HOST): str,
-                        vol.Required(CONF_PASSWORD): str,
+                        vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
                     }
                 ),
                 user_input or {CONF_HOST: entry.data[CONF_HOST]},

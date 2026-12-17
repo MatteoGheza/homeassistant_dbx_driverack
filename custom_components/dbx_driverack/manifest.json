@@ -9,5 +9,5 @@
   "issue_tracker": "https://github.com/MatteoGheza/homeassistant_dbx_driverack/issues",
   "loggers": ["pydbxdriverack"],
   "requirements": ["pydbxdriverack==0.2.0"],
-  "version": "0.2.0"
+  "version": "0.2.1"
 }

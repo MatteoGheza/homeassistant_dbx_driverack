@@ -1,6 +1,13 @@
 # Changelog
 
-## [0.2.0] - unreleased
+## [0.2.1] - 2026-12-17
+
+### Fixed
+
+- The password field in the setup, reauthentication and reconfiguration forms
+  is now masked.
+
+## [0.2.0] - 2026-12-05
 
 Requires Home Assistant 2026.3 or newer and pydbxdriverack 0.2.0.
 Existing entities keep their IDs.
